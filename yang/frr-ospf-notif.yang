@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: BSD-2-Clause
+module frr-ospf-notif {
+  yang-version 1.1;
+  namespace "http://frrouting.org/yang/ospf-notif";
+  prefix frr-ospf-notif;
+
+  import ietf-inet-types {
+    prefix inet;
+  }
+
+  import ietf-yang-types {
+    prefix yang;
+  }
+
+  import frr-interface {
+    prefix frr-interface;
+  }
+
+  organization
+    "FRRouting";
+  contact
+    "FRR Users List:       <mailto:frog@lists.frrouting.org>
+     FRR Development List: <mailto:dev@lists.frrouting.org>";
+  description
+    "This module defines the notifications of ospfd and ospf6d. Names and
+     states follow RFC 9129.";
+
+  revision 2026-12-29 {
+    description
+      "Initial revision";
+    reference
+      "RFC 9129: YANG Data Model for the OSPF Protocol";
+  }
+
+  typedef nbr-state-type {
+    type enumeration {
+      enum down {
+        value 1;
+        description
+          "Neighbor down state.";
+      }
+      enum attempt {
+        value 2;
+        description
+          "Neighbor attempt state.";
+      }
+      enum init {
+        value 3;
+        description
+          "Neighbor init state.";
+      }
+      enum 2-way {
+        value 4;
+        description
+          "Neighbor 2-Way state.";
+      }
+      enum exstart {
+        value 5;
+        description
+          "Neighbor exchange start state.";
+      }
+      enum exchange {
+        value 6;
+        description
+          "Neighbor exchange state.";
+      }
+      enum loading {
+        value 7;
+        description
+          "Neighbor loading state.";
+      }
+      enum full {
+        value 8;
+        description
+          "Neighbor full state.";
+      }
+    }
+    description
+      "OSPF neighbor state type.";
+  }
+
+  notification nbr-state-change {
+    description
+      "This notification is sent when the state of a neighbor changes.";
+
+    leaf version {
+      type enumeration {
+        enum ospfv2 {
+          value 2;
+          description
+            "OSPFv2, sent by ospfd.";
+        }
+        enum ospfv3 {
+          value 3;
+          description
+            "OSPFv3, sent by ospf6d.";
+        }
+      }
+      description
+        "Version of the protocol.";
+    }
+
+    leaf instance {
+      type uint16;
+      description
+        "Instance number of the ospfd that sent it, when it has one.";
+    }
+
+    leaf vrf {
+      type string;
+      description
+        "Name of the VRF.";
+    }
+
+    leaf area-id {
+      type yang:dotted-quad;
+      description
+        "Area of the interface.";
+    }
+
+    leaf interface {
+      type frr-interface:interface-ref;
+      description
+        "Name of the interface.";
+    }
+
+    leaf neighbor-router-id {
+      type yang:dotted-quad;
+      description
+        "Router ID of the neighbor.";
+    }
+
+    leaf neighbor-ip-addr {
+      type inet:ip-address;
+      description
+        "Address of the neighbor.";
+    }
+
+    leaf state {
+      type nbr-state-type;
+      description
+        "New state of the neighbor.";
+    }
+  }
+}

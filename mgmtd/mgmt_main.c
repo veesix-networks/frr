@@ -162,6 +162,15 @@ static const struct frr_yang_module_info frr_isisd_notif_info = {
 };
 #endif
 
+#if defined(HAVE_OSPFD) || defined(HAVE_OSPF6D)
+/* ospfd and ospf6d are back ends for their notifications only */
+static const struct frr_yang_module_info frr_ospf_notif_info = {
+	.name = "frr-ospf-notif",
+	.ignore_cfg_cbs = true,
+	.nodes = { { .xpath = NULL } },
+};
+#endif
+
 #ifdef HAVE_MGMTD_TESTC
 static const struct frr_yang_module_info frr_test_config_info = {
 	.name = "frr-test-config",
@@ -212,6 +221,9 @@ static const struct frr_yang_module_info *const mgmt_yang_modules[] = {
 #endif
 #ifdef HAVE_ISISD
 	&frr_isisd_notif_info,
+#endif
+#if defined(HAVE_OSPFD) || defined(HAVE_OSPF6D)
+	&frr_ospf_notif_info,
 #endif
 #ifdef HAVE_MGMTD_TESTC
 	&frr_test_config_info,

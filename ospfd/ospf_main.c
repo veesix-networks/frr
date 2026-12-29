@@ -29,6 +29,7 @@
 #include "routemap.h"
 #include "keychain.h"
 #include "libagentx.h"
+#include "mgmt_be_client.h"
 
 #include "ospfd/ospfd.h"
 #include "ospfd/ospf_interface.h"
@@ -45,6 +46,7 @@
 #include "ospfd/ospf_errors.h"
 #include "ospfd/ospf_ldp_sync.h"
 #include "ospfd/ospf_routemap_nb.h"
+#include "ospfd/ospf_nb_notifications.h"
 #include "ospfd/ospf_apiserver.h"
 
 #define OSPFD_STATE_NAME	 "%s/ospfd.json", frr_libstatedir
@@ -92,6 +94,8 @@ const struct option longopts[] = {
 /* Master of threads. */
 struct event_loop *master;
 
+static struct mgmt_be_client *mgmt_be_client;
+
 /* SIGHUP handler. */
 static void sighup(void)
 {
@@ -103,6 +107,7 @@ static FRR_NORETURN void sigint(void)
 {
 	zlog_notice("Terminating on signal");
 	bfd_protocol_integration_set_shutdown(true);
+	mgmt_be_client_destroy(mgmt_be_client);
 	ospf_terminate();
 
 	exit(0);
@@ -134,13 +139,29 @@ struct frr_signal_t ospf_signals[] = {
 };
 
 static const struct frr_yang_module_info *const ospfd_yang_modules[] = {
+	&frr_backend_info,
 	&frr_filter_info,
 	&frr_interface_info,
 	&frr_route_map_info,
 	&frr_vrf_info,
 	&frr_ospf_route_map_info,
+	&frr_ospf_notif_info,
 	&ietf_key_chain_info,
 	&ietf_key_chain_deviation_info,
+};
+
+/*
+ * ospfd's configuration is not handled by mgmtd: no configuration path is
+ * registered, and the connection carries ospfd's YANG notifications to mgmtd's
+ * front-end clients.
+ */
+static const char *const ospfd_oper_xpaths[] = {
+	"/frr-backend:clients",
+};
+
+static struct mgmt_be_client_cbs ospfd_be_client_data = {
+	.oper_xpaths = ospfd_oper_xpaths,
+	.noper_xpaths = array_size(ospfd_oper_xpaths),
 };
 
 /* actual paths filled in main() */
@@ -200,6 +221,8 @@ static void ospf_config_end(struct vty *vty)
 /* OSPFd main routine. */
 int main(int argc, char **argv)
 {
+	char be_client_name[32] = "ospfd";
+
 	frr_preinit(&ospfd_di, argc, argv);
 	frr_opt_add("n:al:", longopts,
 		    "  -n, --instance     Set the instance id\n"
@@ -302,6 +325,13 @@ int main(int argc, char **argv)
 
 	/* OSPF errors init */
 	ospf_error_init();
+
+	ospf_notif_init();
+
+	/* mgmtd knows a back end by its name, and each instance is one */
+	if (ospf_instance)
+		snprintfrr(be_client_name, sizeof(be_client_name), "ospfd-%u", ospf_instance);
+	mgmt_be_client = mgmt_be_client_create(be_client_name, &ospfd_be_client_data, 0, master);
 
 	frr_config_fork();
 	frr_run(master);
