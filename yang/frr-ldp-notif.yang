@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: BSD-2-Clause
+module frr-ldp-notif {
+  yang-version 1.1;
+  namespace "http://frrouting.org/yang/ldp-notif";
+  prefix frr-ldp-notif;
+
+  import ietf-inet-types {
+    prefix inet;
+  }
+
+  import ietf-yang-types {
+    prefix yang;
+  }
+
+  organization
+    "FRRouting";
+  contact
+    "FRR Users List:       <mailto:frog@lists.frrouting.org>
+     FRR Development List: <mailto:dev@lists.frrouting.org>";
+  description
+    "This module defines the notifications of ldpd.";
+
+  revision 2026-12-29 {
+    description
+      "Initial revision";
+    reference
+      "RFC 5036: LDP Specification";
+  }
+
+  notification nbr-state-change {
+    description
+      "This notification is sent when the state of the session with a
+       neighbor changes.";
+
+    leaf lsr-id {
+      type yang:dotted-quad;
+      description
+        "LSR ID of the neighbor.";
+    }
+
+    leaf remote-address {
+      type inet:ip-address;
+      description
+        "Transport address of the neighbor.";
+    }
+
+    leaf state {
+      type enumeration {
+        enum non-existent {
+          value 1;
+          description
+            "No session.";
+        }
+        enum initialized {
+          value 2;
+          description
+            "Initialized.";
+        }
+        enum openrec {
+          value 3;
+          description
+            "OpenRec.";
+        }
+        enum opensent {
+          value 4;
+          description
+            "OpenSent.";
+        }
+        enum operational {
+          value 5;
+          description
+            "Operational.";
+        }
+      }
+      description
+        "New state of the session.";
+      reference
+        "RFC 5036: LDP Specification, section 2.5.4";
+    }
+  }
+}

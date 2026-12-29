@@ -37,6 +37,8 @@
 #include "lib_errors.h"
 #include "zlog_recirculate.h"
 #include "libagentx.h"
+#include "mgmt_be_client.h"
+#include "ldp_nb_notifications.h"
 #include "plist.h"
 
 static void		 ldpd_shutdown(void);
@@ -84,6 +86,8 @@ static pid_t		 ldpe_pid;
 static pid_t		 lde_pid;
 
 static struct frr_daemon_info ldpd_di;
+
+static struct mgmt_be_client *mgmt_be_client;
 
 DEFINE_HOOK(ldp_register_mib, (struct event_loop * tm), (tm));
 
@@ -197,8 +201,24 @@ static struct frr_signal_t ldp_signals[] =
 };
 
 static const struct frr_yang_module_info *const ldpd_yang_modules[] = {
+	&frr_backend_info,
 	&frr_filter_info,
 	&frr_vrf_info,
+	&frr_ldp_notif_info,
+};
+
+/*
+ * ldpd's configuration is not handled by mgmtd: no configuration path is
+ * registered, and the connection carries ldpd's YANG notifications to mgmtd's
+ * front-end clients.
+ */
+static const char *const ldpd_oper_xpaths[] = {
+	"/frr-backend:clients",
+};
+
+static struct mgmt_be_client_cbs ldpd_be_client_data = {
+	.oper_xpaths = ldpd_oper_xpaths,
+	.noper_xpaths = array_size(ldpd_oper_xpaths),
 };
 
 /* clang-format off */
@@ -243,6 +263,7 @@ main(int argc, char *argv[])
 	int			 pipe_parent2lde_sync[2];
 	int			 pipe_lde_log[2];
 	bool                    ctl_sock_used = false;
+	char			 be_client_name[32] = "ldpd";
 
 	ldpd_process = PROC_MAIN;
 	log_procname = log_procnames[ldpd_process];
@@ -389,6 +410,11 @@ main(int argc, char *argv[])
 	vty_conf = config_new_empty();
 	QOBJ_REG(vty_conf, ldpd_conf);
 
+	/* mgmtd knows a back end by its name, and each instance is one */
+	if (ldp_init.instance)
+		snprintfrr(be_client_name, sizeof(be_client_name), "ldpd-%u", ldp_init.instance);
+	mgmt_be_client = mgmt_be_client_create(be_client_name, &ldpd_be_client_data, 0, master);
+
 	/* read configuration file and daemonize  */
 	frr_config_fork();
 
@@ -450,6 +476,7 @@ static FRR_NORETURN void ldpd_shutdown(void)
 	pid_t		 pid;
 	int		 status;
 
+	mgmt_be_client_destroy(mgmt_be_client);
 	frr_early_fini();
 
 	/* close pipes */
@@ -624,6 +651,12 @@ static void main_dispatch_ldpe(struct event *event)
 				fatalx("IMSG_LDP_SYNC_IF_STATE_UPDATE imsg with wrong len");
 
 			ldp_sync_zebra_send_state_update((struct ldp_igp_sync_if_state *)imsg.data);
+			break;
+		case IMSG_NBR_STATE_CHANGE:
+			if (imsg.hdr.len != IMSG_HEADER_SIZE + sizeof(struct ldp_nbr_state))
+				fatalx("IMSG_NBR_STATE_CHANGE imsg with wrong len");
+
+			ldp_notif_nbr_state_change((struct ldp_nbr_state *)imsg.data);
 			break;
 		default:
 			log_debug("%s: error handling imsg %d", __func__,

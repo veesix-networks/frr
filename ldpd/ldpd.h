@@ -151,6 +151,7 @@ enum imsg_type {
 	IMSG_RLFA_UNREG_ALL,
 	IMSG_RLFA_LABELS,
 	IMSG_AGENTX_ENABLED,
+	IMSG_NBR_STATE_CHANGE,
 };
 
 struct ldpd_init {
@@ -168,6 +169,14 @@ struct ldp_access {
 union ldpd_addr {
 	struct in_addr	v4;
 	struct in6_addr	v6;
+};
+
+/* IMSG_NBR_STATE_CHANGE, from the ldp engine to the parent */
+struct ldp_nbr_state {
+	struct in_addr id;
+	int af;
+	union ldpd_addr raddr;
+	int state;
 };
 
 #define IN6_IS_SCOPE_EMBED(a)   \

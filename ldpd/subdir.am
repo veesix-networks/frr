@@ -25,6 +25,7 @@ ldpd_libldp_a_SOURCES = \
 	ldpd/lde.c \
 	ldpd/lde_lib.c \
 	ldpd/ldp_debug.c \
+	ldpd/ldp_nb_notifications.c \
 	ldpd/ldp_vty_cmds.c \
 	ldpd/ldp_vty_conf.c \
 	ldpd/ldp_vty_exec.c \
@@ -54,6 +55,7 @@ noinst_HEADERS += \
 	ldpd/lde.h \
 	ldpd/ldp.h \
 	ldpd/ldp_debug.h \
+	ldpd/ldp_nb_notifications.h \
 	ldpd/ldp_vty.h \
 	ldpd/ldpd.h \
 	ldpd/ldpe.h \
@@ -62,6 +64,9 @@ noinst_HEADERS += \
 	# end
 
 ldpd_ldpd_SOURCES = ldpd/ldpd.c
+nodist_ldpd_ldpd_SOURCES = \
+	yang/frr-ldp-notif.yang.c \
+	# end
 ldpd_ldpd_LDADD = ldpd/libldp.a lib/libfrr.la $(LIBCAP)
 
 ldpd_ldpd_snmp_la_SOURCES = ldpd/ldp_snmp.c

@@ -89,6 +89,19 @@ static struct frr_signal_t ldpe_signals[] =
 
 char *pkt_ptr; /* packet buffer */
 
+/* The parent is the process that is connected to mgmtd. */
+static int ldpe_send_nbr_state(struct nbr *nbr, int old_state)
+{
+	struct ldp_nbr_state state = {
+		.id = nbr->id,
+		.af = nbr->af,
+		.raddr = nbr->raddr,
+		.state = nbr->state,
+	};
+
+	return ldpe_imsg_compose_parent(IMSG_NBR_STATE_CHANGE, getpid(), &state, sizeof(state));
+}
+
 /* label distribution protocol engine */
 void
 ldpe(void)
@@ -122,6 +135,8 @@ ldpe(void)
 	memset(&iev_main_data, 0, sizeof(iev_main_data));
 	iev_main_sync = &iev_main_data;
 	imsg_init(&iev_main_sync->ibuf, LDPD_FD_SYNC);
+
+	hook_register(ldp_nbr_state_change, ldpe_send_nbr_state);
 
 	/* create base configuration */
 	leconf = config_new_empty();
