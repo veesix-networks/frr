@@ -68,16 +68,14 @@ DEFINE_HOOK(isis_hook_own_lsp_purge,
 /*
  * Helper functions.
  */
-static void notif_prep_instance_hdr(const char *xpath,
-				    const struct isis_area *area,
-				    const char *routing_instance,
+static void notif_prep_instance_hdr(const char *xpath, const struct isis_area *area,
 				    struct list *args)
 {
 	char xpath_arg[XPATH_MAXLEN];
 	struct yang_data *data;
 
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/routing-instance", xpath);
-	data = yang_data_new_string(xpath_arg, routing_instance);
+	data = yang_data_new_string(xpath_arg, isis_vrf_id_to_name(area->isis->vrf_id));
 	listnode_add(args, data);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/routing-protocol-name",
 		 xpath);
@@ -117,7 +115,7 @@ void isis_notif_db_overload(const struct isis_area *area, bool overload)
 	char xpath_arg[XPATH_MAXLEN];
 	struct yang_data *data;
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/overload", xpath);
 	data = yang_data_new_enum(xpath_arg, !!overload);
 	listnode_add(arguments, data);
@@ -138,7 +136,7 @@ void isis_notif_lsp_too_large(const struct isis_circuit *circuit,
 	struct yang_data *data;
 	struct isis_area *area = circuit->area;
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	notif_prepr_iface_hdr(xpath, circuit, arguments);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/pdu-size", xpath);
 	data = yang_data_new_uint32(xpath_arg, pdu_size);
@@ -164,7 +162,7 @@ void isis_notif_if_state_change(const struct isis_circuit *circuit, bool down)
 	struct yang_data *data;
 	struct isis_area *area = circuit->area;
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	notif_prepr_iface_hdr(xpath, circuit, arguments);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/state", xpath);
 	data = yang_data_new_enum(xpath_arg, !!down);
@@ -185,7 +183,7 @@ void isis_notif_corrupted_lsp(const struct isis_area *area,
 	char xpath_value[ISO_SYSID_STRLEN];
 	struct yang_data *data;
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/lsp-id", xpath);
 	snprintfrr(xpath_value, ISO_SYSID_STRLEN, "%pLS", lsp_id);
 	data = yang_data_new_string(xpath_arg, xpath_value);
@@ -208,7 +206,7 @@ void isis_notif_lsp_exceed_max(const struct isis_area *area,
 	char xpath_value[ISO_SYSID_STRLEN];
 	struct yang_data *data;
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/lsp-id", xpath);
 	snprintfrr(xpath_value, ISO_SYSID_STRLEN, "%pLS", lsp_id);
 	data = yang_data_new_string(xpath_arg, xpath_value);
@@ -232,7 +230,7 @@ void isis_notif_max_area_addr_mismatch(const struct isis_circuit *circuit,
 	struct yang_data *data;
 	struct isis_area *area = circuit->area;
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	notif_prepr_iface_hdr(xpath, circuit, arguments);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/max-area-addresses", xpath);
 	data = yang_data_new_uint8(xpath_arg, max_area_addrs);
@@ -260,7 +258,7 @@ void isis_notif_authentication_type_failure(const struct isis_circuit *circuit,
 	struct yang_data *data;
 	struct isis_area *area = circuit->area;
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	notif_prepr_iface_hdr(xpath, circuit, arguments);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/raw-pdu", xpath);
 	data = yang_data_new_binary(xpath_arg, raw_pdu, raw_pdu_len);
@@ -284,7 +282,7 @@ void isis_notif_authentication_failure(const struct isis_circuit *circuit,
 	struct yang_data *data;
 	struct isis_area *area = circuit->area;
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	notif_prepr_iface_hdr(xpath, circuit, arguments);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/raw-pdu", xpath);
 	data = yang_data_new_binary(xpath_arg, raw_pdu, raw_pdu_len);
@@ -311,7 +309,7 @@ void isis_notif_adj_state_change(const struct isis_adjacency *adj,
 	struct isis_area *area = circuit->area;
 	struct isis_dynhn *dyn = dynhn_find_by_id(circuit->isis, adj->sysid);
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	notif_prepr_iface_hdr(xpath, circuit, arguments);
 	if (dyn) {
 		snprintf(xpath_arg, sizeof(xpath_arg), "%s/neighbor", xpath);
@@ -350,7 +348,7 @@ void isis_notif_reject_adjacency(const struct isis_circuit *circuit,
 	struct yang_data *data;
 	struct isis_area *area = circuit->area;
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	notif_prepr_iface_hdr(xpath, circuit, arguments);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/reason", xpath);
 	data = yang_data_new_string(xpath_arg, reason);
@@ -376,7 +374,7 @@ void isis_notif_area_mismatch(const struct isis_circuit *circuit,
 	struct yang_data *data;
 	struct isis_area *area = circuit->area;
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	notif_prepr_iface_hdr(xpath, circuit, arguments);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/raw-pdu", xpath);
 	data = yang_data_new_binary(xpath_arg, raw_pdu, raw_pdu_len);
@@ -400,7 +398,7 @@ void isis_notif_lsp_received(const struct isis_circuit *circuit, const uint8_t *
 	struct yang_data *data;
 	struct isis_area *area = circuit->area;
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	notif_prepr_iface_hdr(xpath, circuit, arguments);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/lsp-id", xpath);
 	snprintfrr(xpath_value, ISO_SYSID_STRLEN, "%pLS", lsp_id);
@@ -431,7 +429,7 @@ void isis_notif_lsp_gen(const struct isis_area *area, const uint8_t *lsp_id, uin
 	char xpath_value[ISO_SYSID_STRLEN];
 	struct yang_data *data;
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/lsp-id", xpath);
 	snprintfrr(xpath_value, ISO_SYSID_STRLEN, "%pLS", lsp_id);
 	data = yang_data_new_string(xpath_arg, xpath_value);
@@ -459,7 +457,7 @@ void isis_notif_id_len_mismatch(const struct isis_circuit *circuit,
 	struct yang_data *data;
 	struct isis_area *area = circuit->area;
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	notif_prepr_iface_hdr(xpath, circuit, arguments);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/pdu-field-len", xpath);
 	data = yang_data_new_uint8(xpath_arg, rcv_id_len);
@@ -487,7 +485,7 @@ void isis_notif_version_skew(const struct isis_circuit *circuit,
 	struct yang_data *data;
 	struct isis_area *area = circuit->area;
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	notif_prepr_iface_hdr(xpath, circuit, arguments);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/protocol-version", xpath);
 	data = yang_data_new_uint8(xpath_arg, version);
@@ -518,7 +516,7 @@ void isis_notif_lsp_error(const struct isis_circuit *circuit,
 	struct yang_data *data;
 	struct isis_area *area = circuit->area;
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	notif_prepr_iface_hdr(xpath, circuit, arguments);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/lsp-id", xpath);
 	snprintfrr(xpath_value, ISO_SYSID_STRLEN, "%pLS", lsp_id);
@@ -547,7 +545,7 @@ void isis_notif_seqno_skipped(const struct isis_circuit *circuit,
 	struct yang_data *data;
 	struct isis_area *area = circuit->area;
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	notif_prepr_iface_hdr(xpath, circuit, arguments);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/lsp-id", xpath);
 	snprintfrr(xpath_value, ISO_SYSID_STRLEN, "%pLS", lsp_id);
@@ -572,7 +570,7 @@ void isis_notif_own_lsp_purge(const struct isis_circuit *circuit,
 	struct yang_data *data;
 	struct isis_area *area = circuit->area;
 
-	notif_prep_instance_hdr(xpath, area, "default", arguments);
+	notif_prep_instance_hdr(xpath, area, arguments);
 	notif_prepr_iface_hdr(xpath, circuit, arguments);
 	snprintf(xpath_arg, sizeof(xpath_arg), "%s/lsp-id", xpath);
 	snprintfrr(xpath_value, ISO_SYSID_STRLEN, "%pLS", lsp_id);
