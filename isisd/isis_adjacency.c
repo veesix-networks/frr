@@ -241,6 +241,16 @@ void isis_delete_adj(void *arg)
 	list_delete_node(adj->circuit->snmp_adj_list, adj->snmp_list_node);
 
 	event_cancel(&adj->t_expire);
+#ifndef FABRICD
+	/*
+	 * isis_adj_state_change() has announced the loss of an adjacency it
+	 * deletes; one deleted with its circuit has not been.
+	 */
+	if (adj->adj_state == ISIS_ADJ_UP) {
+		adj->adj_state = ISIS_ADJ_DOWN;
+		isis_notif_adj_state_change(adj, ISIS_ADJ_DOWN, "circuit down");
+	}
+#endif /* ifndef FABRICD */
 	if (adj->adj_state != ISIS_ADJ_DOWN)
 		adj->adj_state = ISIS_ADJ_DOWN;
 
