@@ -1226,6 +1226,7 @@ struct bfd_session *bfd_session_new(enum bfd_mode_type mode)
 	bs->detect_mult = BFD_DEFDETECTMULT;
 	bs->mh_ttl = BFD_DEF_MHOP_TTL;
 	bs->ses_state = PTM_BFD_DOWN;
+	bs->notif_state = PTM_BFD_DOWN;
 
 	/* Initiate connection with slow timers. */
 	/* RFC 5880, Section 6.7.3: unpredictable initial sequence number */
@@ -1359,6 +1360,9 @@ void bfd_session_free(struct bfd_session *bs)
 	frrtrace(2, frr_bfd, session_lifecycle, false, bs);
 
 	bfd_session_disable(bs);
+
+	/* One that its last client leaves is freed without telling the clients. */
+	bfdd_notif_session_state_change(bs, PTM_BFD_DOWN);
 
 	/* Remove session from data plane if any. */
 	bfd_dplane_delete_session(bs);

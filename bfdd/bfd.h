@@ -387,6 +387,8 @@ struct bfd_session {
 
 	/* protocol state per RFC 5880*/
 	uint8_t ses_state;
+	/* the state last sent in a YANG notification */
+	uint8_t notif_state;
 	struct bfd_discrs discrs;
 	uint8_t local_diag;
 	uint8_t detect_mult;
@@ -964,6 +966,11 @@ void bfdd_sessions_enable_vrf(struct vrf *vrf);
 void bfdd_sessions_disable_vrf(struct vrf *vrf);
 
 int ptm_bfd_notify(struct bfd_session *bs, uint8_t notify_state);
+
+/*
+ * bfdd_nb_notifications.c
+ */
+void bfdd_notif_session_state_change(struct bfd_session *bs, uint8_t state);
 
 /**
  * Look up the profile a client registered the session with.

@@ -52,6 +52,12 @@ module frr-bfdd {
      (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
      OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.";
 
+  revision 2026-12-29 {
+    description "Add session-state-change notification";
+    reference
+      "RFC 5880: Bidirectional Forwarding Detection (BFD).";
+  }
+
   revision 2026-03-05 {
     description "Add SBFD reflector list";
     reference
@@ -766,6 +772,54 @@ module frr-bfdd {
       }
       description
         "This container defines BFD protocol configuration.";
+    }
+  }
+
+  notification session-state-change {
+    description
+      "This notification is sent when a session goes up or down, and when it
+       is removed while up.";
+
+    leaf vrf {
+      type frr-vrf:vrf-ref;
+      description "Name of the VRF";
+    }
+
+    leaf interface {
+      type frr-interface:interface-ref;
+      description "Interface of a session that is bound to one";
+    }
+
+    leaf bfd-name {
+      type string;
+      description "Name of an S-BFD session";
+    }
+
+    leaf dest-addr {
+      type inet:ip-address;
+      description "IP address of the peer";
+    }
+
+    leaf source-addr {
+      type inet:ip-address;
+      description "Local IP address, when the session has one configured";
+    }
+
+    leaf multi-hop {
+      type boolean;
+      description "Whether the session is a multi hop one";
+    }
+
+    leaf state {
+      type state;
+      description
+        "New state of the session. It is admin-down when either end is
+         administratively down, and never init.";
+    }
+
+    leaf diagnostic {
+      type diagnostic;
+      description "Local diagnostic";
     }
   }
 }

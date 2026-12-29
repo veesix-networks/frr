@@ -200,6 +200,7 @@ int ptm_bfd_notify(struct bfd_session *bs, uint8_t notify_state)
 	struct stream *msg;
 
 	bs->stats.znotification++;
+	bfdd_notif_session_state_change(bs, notify_state);
 
 	/*
 	 * Message format:
