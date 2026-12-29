@@ -162,6 +162,15 @@ static const struct frr_yang_module_info frr_isisd_notif_info = {
 };
 #endif
 
+#ifdef HAVE_BGPD
+/* bgpd is a back end for its notifications only */
+static const struct frr_yang_module_info frr_bgp_notif_info = {
+	.name = "frr-bgp-notif",
+	.ignore_cfg_cbs = true,
+	.nodes = { { .xpath = NULL } },
+};
+#endif
+
 #if defined(HAVE_OSPFD) || defined(HAVE_OSPF6D)
 /* ospfd and ospf6d are back ends for their notifications only */
 static const struct frr_yang_module_info frr_ospf_notif_info = {
@@ -221,6 +230,9 @@ static const struct frr_yang_module_info *const mgmt_yang_modules[] = {
 #endif
 #ifdef HAVE_ISISD
 	&frr_isisd_notif_info,
+#endif
+#ifdef HAVE_BGPD
+	&frr_bgp_notif_info,
 #endif
 #if defined(HAVE_OSPFD) || defined(HAVE_OSPF6D)
 	&frr_ospf_notif_info,

@@ -18,6 +18,7 @@
 #include "sigevent.h"
 #include "zclient.h"
 #include "routemap.h"
+#include "routing_nb.h"
 #include "filter.h"
 #include "plist.h"
 #include "stream.h"
@@ -27,6 +28,7 @@
 #include "libfrr.h"
 #include "ns.h"
 #include "libagentx.h"
+#include "mgmt_be_client.h"
 
 #include "bgpd/bgpd.h"
 #include "bgpd/bgp_attr.h"
@@ -50,6 +52,7 @@
 #include "bgpd/bgp_evpn_mh.h"
 #include "bgpd/bgp_nhg.h"
 #include "bgpd/bgp_routemap_nb.h"
+#include "bgpd/bgp_nb_notifications.h"
 #include "bgpd/bgp_community_alias.h"
 
 DEFINE_HOOK(bgp_hook_config_write_vrf, (struct vty *vty, struct vrf *vrf),
@@ -78,6 +81,8 @@ static const struct option longopts[] = { { "bgp_port", required_argument, NULL,
 void sighup(void);
 void sigint(void);
 void sigusr1(void);
+
+static struct mgmt_be_client *mgmt_be_client;
 
 static void bgp_exit(int);
 static void bgp_vrf_terminate(void);
@@ -135,6 +140,7 @@ FRR_NORETURN void sigint(void)
 
 	/* Disable BFD events to avoid wasting processing. */
 	bfd_protocol_integration_set_shutdown(true);
+	mgmt_be_client_destroy(mgmt_be_client);
 
 	bgp_terminate();
 
@@ -396,11 +402,28 @@ static void bgp_vrf_terminate(void)
 }
 
 static const struct frr_yang_module_info *const bgpd_yang_modules[] = {
+	&frr_backend_info,
 	&frr_filter_info,
 	&frr_interface_info,
 	&frr_route_map_info,
+	&frr_routing_info,
 	&frr_vrf_info,
 	&frr_bgp_route_map_info,
+	&frr_bgp_notif_info,
+};
+
+/*
+ * bgpd's configuration is not handled by mgmtd: no configuration path is
+ * registered, and the connection carries bgpd's YANG notifications to mgmtd's
+ * front-end clients.
+ */
+static const char *const bgpd_oper_xpaths[] = {
+	"/frr-backend:clients",
+};
+
+static struct mgmt_be_client_cbs bgpd_be_client_data = {
+	.oper_xpaths = bgpd_oper_xpaths,
+	.noper_xpaths = array_size(bgpd_oper_xpaths),
 };
 
 /* clang-format off */
@@ -569,6 +592,9 @@ CPP_NOTICE("Remove `--no_zebra` option as that it is deprecated")
 	}
 
 	bgp_if_init();
+
+	bgp_notif_init();
+	mgmt_be_client = mgmt_be_client_create("bgpd", &bgpd_be_client_data, 0, bm->master);
 
 	frr_config_fork();
 	/* must be called after fork() */

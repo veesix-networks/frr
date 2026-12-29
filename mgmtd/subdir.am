@@ -89,6 +89,10 @@ mgmtd_libmgmt_be_nb_la_SOURCES += \
 	# end
 endif
 
+if BGPD
+nodist_mgmtd_mgmtd_SOURCES += yang/frr-bgp-notif.yang.c
+endif
+
 # ospfd and ospf6d send the same notifications. Embed the module once when any of
 # them is enabled.
 if OSPFD

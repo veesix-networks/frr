@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: BSD-2-Clause
+module frr-bgp-notif {
+  yang-version 1.1;
+  namespace "http://frrouting.org/yang/bgp-notif";
+  prefix frr-bgp-notif;
+
+  import ietf-inet-types {
+    prefix inet;
+  }
+
+  import frr-interface {
+    prefix frr-interface;
+  }
+
+  import frr-routing {
+    prefix frr-rt;
+  }
+
+  organization
+    "FRRouting";
+  contact
+    "FRR Users List:       <mailto:frog@lists.frrouting.org>
+     FRR Development List: <mailto:dev@lists.frrouting.org>";
+  description
+    "This module defines the notifications of bgpd.";
+
+  revision 2026-12-29 {
+    description
+      "Initial revision";
+    reference
+      "RFC 4271: A Border Gateway Protocol 4 (BGP-4)
+       RFC 4724: Graceful Restart Mechanism for BGP";
+  }
+
+  grouping notification-peer-hdr {
+    description
+      "The peer a notification is about.";
+
+    leaf vrf {
+      type string;
+      description
+        "Name of the VRF or view.";
+    }
+
+    leaf remote-address {
+      type inet:ip-address;
+      description
+        "Address of the peer. Absent while the address of a peer that is
+         configured by its interface is not known.";
+    }
+
+    leaf interface {
+      type frr-interface:interface-ref;
+      description
+        "Name of the interface, for a peer that is configured by it.";
+    }
+  }
+
+  notification peer-state-change {
+    description
+      "This notification is sent when the state of a configured or dynamic
+       peer changes. The connections that a collision of two (RFC 4271,
+       section 6.8) closes are not reported.";
+    uses notification-peer-hdr;
+
+    leaf state {
+      type enumeration {
+        enum idle {
+          value 1;
+          description
+            "Idle.";
+        }
+        enum connect {
+          value 2;
+          description
+            "Connect.";
+        }
+        enum active {
+          value 3;
+          description
+            "Active.";
+        }
+        enum opensent {
+          value 4;
+          description
+            "OpenSent.";
+        }
+        enum openconfirm {
+          value 5;
+          description
+            "OpenConfirm.";
+        }
+        enum established {
+          value 6;
+          description
+            "Established.";
+        }
+      }
+      description
+        "New state of the peer.";
+    }
+  }
+
+  notification end-of-rib {
+    description
+      "This notification is sent when the End-of-RIB marker of an address
+       family is first sent to or received from a peer in a session.";
+    uses notification-peer-hdr;
+
+    leaf afi-safi-name {
+      type identityref {
+        base frr-rt:afi-safi-type;
+      }
+      description
+        "Address family. Absent for one that has no identity.";
+    }
+
+    leaf direction {
+      type enumeration {
+        enum sent {
+          value 0;
+          description
+            "Sent to the peer.";
+        }
+        enum received {
+          value 1;
+          description
+            "Received from the peer.";
+        }
+      }
+      description
+        "Who sent the marker.";
+    }
+  }
+}
