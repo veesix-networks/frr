@@ -31,6 +31,7 @@
 #include "affinitymap.h"
 #include "keychain.h"
 #include "libagentx.h"
+#include "mgmt_be_client.h"
 
 #include "isisd/isis_affinitymap.h"
 #include "isisd/isis_constants.h"
@@ -103,8 +104,29 @@ void sigterm(void);
 void sigusr1(void);
 
 
+#ifndef FABRICD
+/*
+ * isisd's configuration is not handled by mgmtd: no configuration path is
+ * registered, and the connection carries isisd's YANG notifications to mgmtd's
+ * front-end clients.
+ */
+static const char *const isisd_oper_xpaths[] = {
+	"/frr-backend:clients",
+};
+
+static struct mgmt_be_client_cbs isisd_be_client_data = {
+	.oper_xpaths = isisd_oper_xpaths,
+	.noper_xpaths = array_size(isisd_oper_xpaths),
+};
+
+static struct mgmt_be_client *mgmt_be_client;
+#endif /* ifndef FABRICD */
+
 static FRR_NORETURN void terminate(int i)
 {
+#ifndef FABRICD
+	mgmt_be_client_destroy(mgmt_be_client);
+#endif /* ifndef FABRICD */
 	isis_terminate();
 	isis_sr_term();
 	isis_srv6_term();
@@ -196,6 +218,7 @@ static const struct frr_yang_module_info *const isisd_yang_modules[] = {
 	&frr_filter_info,
 	&frr_interface_info,
 #ifndef FABRICD
+	&frr_backend_info,
 	&ietf_key_chain_info,
 	&ietf_key_chain_deviation_info,
 	&frr_isisd_info,
@@ -372,6 +395,7 @@ int main(int argc, char **argv, char **envp)
 
 #ifndef FABRICD
 	isis_affinity_map_init();
+	mgmt_be_client = mgmt_be_client_create("isisd", &isisd_be_client_data, 0, master);
 #endif /* ifndef FABRICD */
 
 	isis_zebra_init(master, instance);

@@ -153,6 +153,15 @@ const struct frr_yang_module_info zebra_route_map_info = {
 	.nodes = { { .xpath = NULL } },
 };
 
+#ifdef HAVE_ISISD
+/* isisd is a back end for its notifications only */
+static const struct frr_yang_module_info frr_isisd_notif_info = {
+	.name = "frr-isisd",
+	.ignore_cfg_cbs = true,
+	.nodes = { { .xpath = NULL } },
+};
+#endif
+
 #ifdef HAVE_MGMTD_TESTC
 static const struct frr_yang_module_info frr_test_config_info = {
 	.name = "frr-test-config",
@@ -200,6 +209,9 @@ static const struct frr_yang_module_info *const mgmt_yang_modules[] = {
 #endif
 #if HAVE_BFDD > 0
 	&frr_bfdd_cli_info,
+#endif
+#ifdef HAVE_ISISD
+	&frr_isisd_notif_info,
 #endif
 #ifdef HAVE_MGMTD_TESTC
 	&frr_test_config_info,
